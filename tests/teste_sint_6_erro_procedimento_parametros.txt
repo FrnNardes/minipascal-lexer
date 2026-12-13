@@ -1,0 +1,14 @@
+program TesteParametrosProc;
+var
+  x: integer;
+
+procedure Atualizar(var ref: integer; incremento: integer);
+begin
+  ref := ref + incremento;
+end;
+
+begin
+  x := 5;
+  Atualizar(100, 10);
+  Atualizar(x);
+end.

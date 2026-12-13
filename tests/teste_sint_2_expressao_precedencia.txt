@@ -1,0 +1,17 @@
+program TestePrecedencia;
+var
+  i, j, k: integer;
+  x, y, z: real;
+  flag: boolean;
+begin
+  i := 10 + 5 * 2;
+  j := (10 + 5) * 2;
+  k := 100 div 3 mod 5;
+  x := 3.14 * 2.0 + 1.5 / 0.5;
+  y := -(x + 1.0);
+  flag := (i > j) or (k <= 10) and not (x = y);
+  if flag then
+  begin
+    writeln("Precedencia avaliada corretamente: ", i, j, k);
+  end;
+end.

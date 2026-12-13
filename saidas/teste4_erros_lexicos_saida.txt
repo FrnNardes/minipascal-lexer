@@ -1,0 +1,61 @@
+<program, PALAVRA_RESERVADA>
+<Erros, IDENTIFICADOR>
+<;, SIMBOLO_ESPECIAL>
+<var, PALAVRA_RESERVADA>
+<a, IDENTIFICADOR>
+<,, SIMBOLO_ESPECIAL>
+<b, IDENTIFICADOR>
+<:, SIMBOLO_ESPECIAL>
+<integer, PALAVRA_RESERVADA>
+<;, SIMBOLO_ESPECIAL>
+<begin, PALAVRA_RESERVADA>
+<a, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<10, NUMERO_INTEIRO>
+<@, ERRO_LEXICO>   // linha 4, coluna 11: símbolo desconhecido '@'
+<5, NUMERO_INTEIRO>
+<;, SIMBOLO_ESPECIAL>
+<b, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<a, IDENTIFICADOR>
+<#, ERRO_LEXICO>   // linha 5, coluna 10: símbolo desconhecido '#'
+<2, NUMERO_INTEIRO>
+<;, SIMBOLO_ESPECIAL>
+<c, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<'ab', ERRO_LEXICO>   // linha 6, coluna 8: constante char inválida (deve conter exatamente um caractere entre ' ')
+<;, SIMBOLO_ESPECIAL>
+<d, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<'', ERRO_LEXICO>   // linha 7, coluna 8: constante char inválida (deve conter exatamente um caractere entre ' ')
+<;, SIMBOLO_ESPECIAL>
+<writeln, IDENTIFICADOR>
+<(, SIMBOLO_ESPECIAL>
+<"string sem fechar);, ERRO_LEXICO>   // linha 8, coluna 11: constante string não fechada (faltou o " de fechamento na mesma linha)
+<x, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<12abc, ERRO_LEXICO>   // linha 9, coluna 8: número mal formado
+<;, SIMBOLO_ESPECIAL>
+<y, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<3.14, NUMERO_REAL>
+<., FIM>
+<15, NUMERO_INTEIRO>
+<;, SIMBOLO_ESPECIAL>
+<identificador_extremamente_longo_demais_para_o_limite, ERRO_LEXICO>   // linha 11, coluna 3: identificador excede 32 caracteres
+<:=, ATRIBUICAO>
+<1, NUMERO_INTEIRO>
+<;, SIMBOLO_ESPECIAL>
+<z, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<a, IDENTIFICADOR>
+<!, ERRO_LEXICO>   // linha 12, coluna 10: símbolo desconhecido '!'
+<b, IDENTIFICADOR>
+<;, SIMBOLO_ESPECIAL>
+<e, IDENTIFICADOR>
+<:=, ATRIBUICAO>
+<'z', CONSTANTE_CHAR>
+<;, SIMBOLO_ESPECIAL>
+<end, PALAVRA_RESERVADA>
+<., FIM>
+</*, ERRO_LEXICO>   // linha 15, coluna 1: comentário de bloco não fechado (faltou "*/")

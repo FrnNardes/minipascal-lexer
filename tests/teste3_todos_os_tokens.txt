@@ -1,0 +1,14 @@
+program Todos;
+const letra := 'a'; nome := "Mini Pascal";
+var i, j, var2, variável: integer; r: real; c: char; s: string;
+begin
+  i := 13 + 1 - 2 * 3 / 4;
+  j := i mod 5;
+  r := 1.33; r := 24.40e-04; r := 5E+3; r := 2e10; r := 0.5;
+  if (i >= j) and (i <= 10) or not (i <> j) then j := 0;
+  if (i > j) or (i < j) then writeln(i) else writeln(j);
+  while i = 0 do i := i - 1;
+  repeat i := i + 1 until i > 100;
+  for i := 1 to 10 do write(i, ',', j);
+  c := 'x'; s := "texto com espaços e símbolos @#$!";
+end.

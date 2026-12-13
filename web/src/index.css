@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  --bg-app: #07080c;
+  --bg-card: #131722;
+  --bg-panel: #1a1f2c;
+  --border-subtle: #262c3d;
+  --border-hover: #3b435a;
+
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #050608;
+  color: var(--text-main);
+  font-family: 'Inter', sans-serif;
+}
+
+code, pre, .font-mono {
+  font-family: 'Fira Code', monospace;
+}
+
+/* Retirando bordas arredondadas de toda a aplicação */
+*, .rounded-xl, .rounded-lg, .rounded-md, .rounded, .rounded-2xl, .rounded-full {
+  border-radius: 0px !important;
+}
+
+/* Custom Card & Panel Styling com cantos retos */
+.panel-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.panel-card:hover {
+  border-color: var(--border-hover);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #262c3d;
+  border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3b435a;
+}
+
+/* Buttons com cantos retos */
+.btn-action {
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 0px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-action:hover {
+  background-color: #22293a;
+  border-color: var(--border-hover);
+  transform: translateY(-1px);
+}
+
+.btn-action-primary {
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #ffffff;
+  border: 1px solid #818cf8;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 0px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+  transition: all 0.15s ease;
+}
+
+.btn-action-primary:hover {
+  background: linear-gradient(135deg, #4f46e5, #4338ca);
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Category Badges com cantos retos */
+.badge-PALAVRA_RESERVADA { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 0px; }
+.badge-IDENTIFICADOR { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 0px; }
+.badge-NUMERO_INTEIRO, .badge-NUMERO_REAL { background: rgba(251, 146, 60, 0.15); color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.3); border-radius: 0px; }
+.badge-OPERADOR_ARITMETICO, .badge-OPERADOR_RELACIONAL, .badge-OPERADOR_LOGICO { background: rgba(45, 212, 191, 0.15); color: #2dd4bf; border: 1px solid rgba(45, 212, 191, 0.3); border-radius: 0px; }
+.badge-SIMBOLO_ESPECIAL, .badge-ATRIBUICAO, .badge-FIM { background: rgba(244, 114, 182, 0.15); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.3); border-radius: 0px; }
+.badge-CONSTANTE_STRING, .badge-CONSTANTE_CHAR { background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 0px; }
+.badge-ERRO_LEXICO { background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.35); border-radius: 0px; }

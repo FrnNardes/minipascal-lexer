@@ -1,0 +1,25 @@
+program TesteProcedimentos;
+var
+  a, b, resultado: integer;
+  taxa: real;
+
+procedure CalcularMedia(var res: integer; val1, val2: integer);
+var
+  soma: integer;
+begin
+  soma := val1 + val2;
+  res := soma div 2;
+end;
+
+begin
+  a := 10;
+  b := 20;
+  taxa := 1.5;
+  CalcularMedia(resultado, a, b);
+  if resultado > 10 then
+  begin
+    writeln("Resultado acima da media: ", resultado);
+  end
+  else
+    writeln("Resultado abaixo ou igual a 10");
+end.

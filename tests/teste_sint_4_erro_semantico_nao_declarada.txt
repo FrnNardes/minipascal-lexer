@@ -1,0 +1,10 @@
+program TesteNaoDeclarada;
+var
+  a, b: integer;
+  a: real;
+begin
+  a := 10;
+  b := 20;
+  total := a + b;
+  writeln(total);
+end.

@@ -1,0 +1,30 @@
+digraph AFD {
+  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];
+  start [shape=point]; start -> Q0;
+  node [shape=circle]; Q0;
+  node [shape=doublecircle];
+  ID [label="ID\nidentif./\nreservada"]; INT [label="INT\ninteiro"];
+  REAL_FRAC [label="REAL_FRAC\nreal"]; EXP_DIG [label="EXP_DIG\nreal"];
+  MENOR [label="MENOR\n<"]; MENOR_IGUAL [label="<="]; DIFERENTE [label="<>"];
+  MAIOR [label="MAIOR\n>"]; MAIOR_IGUAL [label=">="]; IGUAL [label="IGUAL\n="];
+  DOIS_PONTOS [label="DOIS_PONTOS\n:"]; ATRIB [label="ATRIB\n:="];
+  MAIS [label="+"]; MENOS [label="-"]; ASTERISCO [label="*"]; BARRA [label="BARRA\n/"];
+  COMENT_FIM [label="COMENT_FIM\n(descarta)", style=dashed];
+  STR_FIM [label="STR_FIM\nstring"]; CHR_FIM [label="CHR_FIM\nchar"];
+  ABRE_PAR [label="("]; FECHA_PAR [label=")"]; VIRGULA [label=","]; PONTO_VIRGULA [label=";"]; PONTO [label="PONTO\n. (Fim)"];
+  node [shape=circle];
+  Q0 -> ID [label="letra | _"]; ID -> ID [label="letra | dígito | _"];
+  Q0 -> INT [label="dígito"]; INT -> INT [label="dígito"];
+  INT -> REAL_PONTO [label="."]; REAL_PONTO -> REAL_FRAC [label="dígito"]; REAL_FRAC -> REAL_FRAC [label="dígito"];
+  INT -> EXP_E [label="e | E"]; REAL_FRAC -> EXP_E [label="e | E"];
+  EXP_E -> EXP_SINAL [label="+ | -"]; EXP_E -> EXP_DIG [label="dígito"]; EXP_SINAL -> EXP_DIG [label="dígito"]; EXP_DIG -> EXP_DIG [label="dígito"];
+  Q0 -> MENOR [label="<"]; MENOR -> MENOR_IGUAL [label="="]; MENOR -> DIFERENTE [label=">"];
+  Q0 -> MAIOR [label=">"]; MAIOR -> MAIOR_IGUAL [label="="]; Q0 -> IGUAL [label="="];
+  Q0 -> DOIS_PONTOS [label=":"]; DOIS_PONTOS -> ATRIB [label="="];
+  Q0 -> MAIS [label="+"]; Q0 -> MENOS [label="-"]; Q0 -> ASTERISCO [label="*"]; Q0 -> BARRA [label="/"];
+  BARRA -> COMENT [label="*"]; COMENT -> COMENT [label="qualquer ≠ *"]; COMENT -> COMENT_AST [label="*"];
+  COMENT_AST -> COMENT_AST [label="*"]; COMENT_AST -> COMENT [label="≠ * e ≠ /"]; COMENT_AST -> COMENT_FIM [label="/"];
+  Q0 -> STR_CORPO [label="\""]; STR_CORPO -> STR_CORPO [label="≠ \" e ≠ quebra"]; STR_CORPO -> STR_FIM [label="\""];
+  Q0 -> CHR_ABRE [label="'"]; CHR_ABRE -> CHR_CORPO [label="≠ ' e ≠ quebra"]; CHR_CORPO -> CHR_FIM [label="'"];
+  Q0 -> ABRE_PAR [label="("]; Q0 -> FECHA_PAR [label=")"]; Q0 -> VIRGULA [label=","]; Q0 -> PONTO_VIRGULA [label=";"]; Q0 -> PONTO [label="."];
+}

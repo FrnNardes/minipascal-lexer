@@ -1,0 +1,12 @@
+program TesteTiposIncompativeis;
+var
+  num: integer;
+  msg: string;
+begin
+  msg := "Ola mundo";
+  num := msg;
+  if num + 5 then
+  begin
+    writeln("Condicao invalida");
+  end;
+end.

@@ -1,0 +1,16 @@
+program Erros;
+var a, b: integer;
+begin
+  a := 10 @ 5;          /* simbolo desconhecido: @ */
+  b := a # 2;           /* simbolo desconhecido: # */
+  c := 'ab';            /* char com 2 caracteres */
+  d := '';              /* char vazio */
+  writeln("string sem fechar);
+  x := 12abc;           /* numero mal formado */
+  y := 3.14.15;         /* real seguido de Fim e inteiro */
+  identificador_extremamente_longo_demais_para_o_limite := 1;
+  z := a ! b;
+  e := 'z';
+end.
+/* comentario que nunca fecha
+write(a);

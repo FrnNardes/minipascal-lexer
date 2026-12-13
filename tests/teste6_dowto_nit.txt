@@ -1,0 +1,9 @@
+program testecostumizado;
+var i, x: integer;
+begin
+  for i := 10 dowto 1 do
+    x := x - 1;
+  for i := 10 downto 1 do
+    x := x - 1;
+  nit;
+end.
