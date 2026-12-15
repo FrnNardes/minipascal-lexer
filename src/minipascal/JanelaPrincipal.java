@@ -42,6 +42,7 @@ public class JanelaPrincipal extends JFrame {
     private static final Color ACCENT_RED = new Color(243, 139, 168);   // #F38BA8
 
     private final JTextArea editor = new JTextArea();
+    private final JTextArea numerosLinha = new JTextArea("1");
 
     // Modelos de Tabelas
     private final DefaultTableModel modeloTokens = new DefaultTableModel(
@@ -70,11 +71,14 @@ public class JanelaPrincipal extends JFrame {
 
     private final JTextArea areaSaidaOficial = new JTextArea();
     private final JTextArea areaErros = new JTextArea();
+    private final JTextArea areaDetalheSLR = new JTextArea(3, 40);
+    private final JLabel lblResumoSLR = new JLabel("Clique em 'Compilar (F5)' para executar o parser SLR(1).");
+    private final PainelArvoreSintatica painelArvore = new PainelArvoreSintatica();
     private final PainelGrafoAFD painelGrafoAFD = new PainelGrafoAFD();
     private final JTabbedPane abas = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
 
-    private static final int ABA_TOKENS_IDX = 4;
-    private static final int ABA_ERROS_IDX = 5;
+    private static final int ABA_TOKENS_IDX = 5;
+    private static final int ABA_ERROS_IDX = 6;
 
     // Cards de métricas
     private final JLabel lblTotalTokens = criarValorCard("0");
@@ -104,27 +108,21 @@ public class JanelaPrincipal extends JFrame {
         getContentPane().setBackground(BG_DARK);
         setLayout(new BorderLayout());
 
-        // 1. Cabeçalho + Métricas + Barra de Ações
-        JPanel painelTopo = new JPanel(new BorderLayout());
-        painelTopo.setBackground(BG_SURFACE);
-        painelTopo.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
-
-        painelTopo.add(criarHeaderBanner(), BorderLayout.NORTH);
-        painelTopo.add(criarPainelMetrics(), BorderLayout.CENTER);
-        painelTopo.add(criarBarraFerramentas(), BorderLayout.SOUTH);
-
+        // 1. Barra Superior Unificada (Título + Ações em 1 linha compacta)
+        JPanel painelTopo = criarBarraSuperiorUnificada();
         add(painelTopo, BorderLayout.NORTH);
 
-        // 2. Área Central (Editor + Resultados em Abas)
+        // 2. Área Central (Editor 35% + Resultados/AFD 65%)
         JSplitPane divisao = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, criarPainelEditor(), criarPainelAbas());
-        divisao.setResizeWeight(0.44);
+        divisao.setResizeWeight(0.35);
+        divisao.setDividerLocation(420);
         divisao.setBorder(null);
         divisao.setBackground(BG_DARK);
         divisao.setDividerSize(6);
 
         add(divisao, BorderLayout.CENTER);
 
-        // 3. Barra de Status Inferior
+        // 3. Barra de Status Inferior (Status + Pílulas de Métricas)
         add(criarBarraStatus(), BorderLayout.SOUTH);
 
         // Atalhos de teclado
@@ -158,82 +156,33 @@ public class JanelaPrincipal extends JFrame {
         } catch (Exception ignored) {}
     }
 
-    private JPanel criarHeaderBanner() {
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(BG_SURFACE);
-        header.setBorder(new EmptyBorder(12, 18, 8, 18));
+    private JPanel criarBarraSuperiorUnificada() {
+        JPanel topo = new JPanel(new BorderLayout(10, 0));
+        topo.setBackground(BG_SURFACE);
+        topo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR),
+                new EmptyBorder(7, 14, 7, 14)));
 
-        JLabel titulo = new JLabel("MINIPASCAL COMPILER — I & II UNIDADES");
-        titulo.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        // Esquerda: Apenas o nome do projeto
+        JLabel titulo = new JLabel("MINIPASCAL COMPILER");
+        titulo.setFont(new Font("Segoe UI", Font.BOLD, 15));
         titulo.setForeground(ACCENT_PURPLE);
 
-        JLabel subtitulo = new JLabel("Compiladores UESB | AFD Léxico + Sintático SLR(1) + Semântico com Escopos");
-        subtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        subtitulo.setForeground(TEXT_MUTED);
+        // Centro: Pílulas de métricas em destaque (sem ocupar altura extra)
+        JPanel metricas = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        metricas.setOpaque(false);
+        metricas.add(criarPilulaMetrica("Tokens", lblTotalTokens, ACCENT_BLUE));
+        metricas.add(criarPilulaMetrica("SLR(1)", lblStatusSintatico, ACCENT_PURPLE));
+        metricas.add(criarPilulaMetrica("Semântico", lblStatusSemantico, ACCENT_CYAN));
+        metricas.add(criarPilulaMetrica("Linhas", lblTotalLinhas, ACCENT_GREEN));
 
-        JPanel textos = new JPanel(new GridLayout(2, 1, 0, 2));
-        textos.setOpaque(false);
-        textos.add(titulo);
-        textos.add(subtitulo);
+        // Direita: Botões de ação
+        JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        direita.setOpaque(false);
 
-        header.add(textos, BorderLayout.WEST);
-        return header;
-    }
-
-    private JPanel criarPainelMetrics() {
-        JPanel painel = new JPanel(new GridLayout(1, 4, 12, 0));
-        painel.setBackground(BG_SURFACE);
-        painel.setBorder(new EmptyBorder(4, 18, 12, 18));
-
-        painel.add(criarCardMetric("TOKENS LÉXICOS", lblTotalTokens, ACCENT_BLUE));
-        painel.add(criarCardMetric("SINTÁTICO SLR(1)", lblStatusSintatico, ACCENT_PURPLE));
-        painel.add(criarCardMetric("ANÁLISE SEMÂNTICA", lblStatusSemantico, ACCENT_CYAN));
-        painel.add(criarCardMetric("LINHAS DE CÓDIGO", lblTotalLinhas, ACCENT_GREEN));
-
-        return painel;
-    }
-
-    private JPanel criarCardMetric(String titulo, JLabel lblValor, Color corAcento) {
-        JPanel card = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(BG_PANEL);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-                g2.setColor(BORDER_COLOR);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-                g2.dispose();
-            }
-        };
-        card.setOpaque(false);
-        card.setBorder(new EmptyBorder(8, 12, 8, 12));
-
-        JLabel lblTit = new JLabel(titulo);
-        lblTit.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        lblTit.setForeground(TEXT_MUTED);
-
-        lblValor.setForeground(corAcento);
-
-        card.add(lblTit, BorderLayout.NORTH);
-        card.add(lblValor, BorderLayout.CENTER);
-        return card;
-    }
-
-    private static JLabel criarValorCard(String val) {
-        JLabel label = new JLabel(val);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        return label;
-    }
-
-    private JPanel criarBarraFerramentas() {
-        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-        barra.setBackground(BG_PANEL);
-        barra.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_COLOR));
-
-        JButton bAbrir = criarBotaoElegante("Abrir Fonte...", false);
-        JButton bAnalisar = criarBotaoElegante("▶ Compilar Tudo (F5)", true);
-        JButton bSalvar = criarBotaoElegante("Salvar Tokens .txt...", false);
+        JButton bAbrir = criarBotaoElegante("Abrir...", false);
+        JButton bAnalisar = criarBotaoElegante("Compilar (F5)", true);
+        JButton bSalvar = criarBotaoElegante("Salvar .txt", false);
         JButton bLimpar = criarBotaoElegante("Limpar", false);
 
         bAbrir.addActionListener(e -> abrir());
@@ -241,12 +190,56 @@ public class JanelaPrincipal extends JFrame {
         bSalvar.addActionListener(e -> salvar());
         bLimpar.addActionListener(e -> { editor.setText(""); limparResultados(); });
 
-        barra.add(bAbrir);
-        barra.add(bAnalisar);
-        barra.add(bSalvar);
-        barra.add(bLimpar);
+        direita.add(bAbrir);
+        direita.add(bAnalisar);
+        direita.add(bSalvar);
+        direita.add(bLimpar);
 
-        return barra;
+        topo.add(titulo, BorderLayout.WEST);
+        topo.add(metricas, BorderLayout.CENTER);
+        topo.add(direita, BorderLayout.EAST);
+        return topo;
+    }
+
+    private JPanel criarPilulaMetrica(String titulo, JLabel lblValor, Color corAcento) {
+        JPanel pilula = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(BG_PANEL);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.setColor(BORDER_COLOR);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                g2.setColor(corAcento);
+                g2.fillRoundRect(0, 0, 4, getHeight(), 4, 4);
+                g2.dispose();
+            }
+        };
+        pilula.setOpaque(false);
+        pilula.setBorder(new EmptyBorder(5, 12, 5, 12));
+
+        JLabel lblTit = new JLabel(titulo + ": ");
+        lblTit.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTit.setForeground(TEXT_MUTED);
+
+        lblValor.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblValor.setForeground(corAcento);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridy = 0;
+        gbc.anchor = GridBagConstraints.BASELINE;
+        gbc.gridx = 0;
+        pilula.add(lblTit, gbc);
+        gbc.gridx = 1;
+        pilula.add(lblValor, gbc);
+        return pilula;
+    }
+
+    private static JLabel criarValorCard(String val) {
+        JLabel label = new JLabel(val);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        return label;
     }
 
     private JButton criarBotaoElegante(String texto, boolean destaque) {
@@ -296,7 +289,17 @@ public class JanelaPrincipal extends JFrame {
         editor.setTabSize(2);
         editor.setBorder(new EmptyBorder(8, 10, 8, 10));
 
+        numerosLinha.setEditable(false);
+        numerosLinha.setFocusable(false);
+        numerosLinha.setFont(new Font("Consolas", Font.PLAIN, 14));
+        numerosLinha.setBackground(BG_DARK);
+        numerosLinha.setForeground(TEXT_MUTED);
+        numerosLinha.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER_COLOR),
+                new EmptyBorder(8, 10, 8, 8)));
+
         JScrollPane scEditor = new JScrollPane(editor);
+        scEditor.setRowHeaderView(numerosLinha);
         scEditor.getViewport().setBackground(BG_SURFACE);
         scEditor.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1));
 
@@ -326,7 +329,12 @@ public class JanelaPrincipal extends JFrame {
         tabelaTokens.setDefaultRenderer(Object.class, new TokenCellRenderer());
 
         tabelaSLR.getColumnModel().getColumn(0).setMaxWidth(60);
-        tabelaSLR.getColumnModel().getColumn(4).setMinWidth(150);
+        tabelaSLR.getColumnModel().getColumn(3).setPreferredWidth(140);
+        tabelaSLR.getColumnModel().getColumn(4).setPreferredWidth(240);
+        tabelaSLR.setDefaultRenderer(Object.class, new SlrCellRenderer());
+        tabelaSLR.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) atualizarDetalhePassoSLR();
+        });
 
         tabelaSemantico.getColumnModel().getColumn(4).setMaxWidth(60);
 
@@ -360,6 +368,8 @@ public class JanelaPrincipal extends JFrame {
         scSLR.getViewport().setBackground(BG_SURFACE);
         scSLR.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1));
 
+        JPanel painelSLR = criarPainelSLRCompleto(scSLR);
+
         JScrollPane scSemantico = new JScrollPane(tabelaSemantico);
         scSemantico.getViewport().setBackground(BG_SURFACE);
         scSemantico.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1));
@@ -373,7 +383,8 @@ public class JanelaPrincipal extends JFrame {
         scSimb.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1));
 
         abas.addTab("Saída Oficial", scSaida);
-        abas.addTab("Sintático SLR(1)", scSLR);
+        abas.addTab("Sintático SLR(1)", painelSLR);
+        abas.addTab("Árvore Sintática", painelArvore);
         abas.addTab("Semântico / Escopos", scSemantico);
         abas.addTab("Grafo AFD", painelGrafoAFD);
         abas.addTab("Tokens (0)", scTokens);
@@ -401,14 +412,14 @@ public class JanelaPrincipal extends JFrame {
     }
 
     private JPanel criarBarraStatus() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
         bar.setBackground(BG_SURFACE);
         bar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_COLOR));
 
-        statusDot.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        statusDot.setFont(new Font("Segoe UI", Font.BOLD, 13));
         statusDot.setForeground(ACCENT_GREEN);
 
-        statusText.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        statusText.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         statusText.setForeground(TEXT_MUTED);
 
         bar.add(statusDot);
@@ -417,7 +428,16 @@ public class JanelaPrincipal extends JFrame {
     }
 
     private void atualizarLinhasEditor() {
-        lblTotalLinhas.setText(String.valueOf(editor.getLineCount()));
+        int total = Math.max(1, editor.getLineCount());
+        lblTotalLinhas.setText(String.valueOf(total));
+        int largura = Math.max(2, String.valueOf(total).length());
+        String fmt = "%" + largura + "d";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= total; i++) {
+            sb.append(String.format(fmt, i));
+            if (i < total) sb.append('\n');
+        }
+        numerosLinha.setText(sb.toString());
     }
 
     private void limparResultados() {
@@ -427,10 +447,13 @@ public class JanelaPrincipal extends JFrame {
         modeloSimbolos.setRowCount(0);
         areaSaidaOficial.setText("");
         areaErros.setText("Nenhum erro verificado.");
+        areaDetalheSLR.setText("Clique em qualquer passo da tabela acima para ver as pilhas completas sem corte.");
+        lblResumoSLR.setText("Aguardando compilação...");
         lblStatusSintatico.setText("AGUARDANDO");
         lblStatusSintatico.setForeground(ACCENT_PURPLE);
         lblStatusSemantico.setText("AGUARDANDO");
         lblStatusSemantico.setForeground(ACCENT_CYAN);
+        painelArvore.limpar();
         painelGrafoAFD.limpar();
     }
 
@@ -477,6 +500,14 @@ public class JanelaPrincipal extends JFrame {
                 lblStatusSintatico.setText("ERRO");
                 lblStatusSintatico.setForeground(ACCENT_RED);
             }
+            int nPassos = ultimoResultado.sintatico.getPassos().size();
+            int nEstados = ultimoResultado.sintatico.getTabela().getEstados().size();
+            int nProds = ultimoResultado.sintatico.getTabela().getGramatica().getProducoes().size();
+            lblResumoSLR.setText(String.format("Passos: %d  |  %d Produções  |  %d Estados LR(0)", nPassos, nProds, nEstados));
+            areaDetalheSLR.setText("Clique em qualquer passo da tabela acima para inspecionar as pilhas completas e a produção aplicada.");
+            painelArvore.carregarArvore(ultimoResultado.sintatico.getRaiz(), ultimoResultado.sintatico.isSucesso());
+        } else {
+            painelArvore.carregarArvore(null, false);
         }
 
         // 3. Preenche Tabela Semântica
@@ -569,6 +600,90 @@ public class JanelaPrincipal extends JFrame {
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Erro ao gravar saída:\n" + ex.getMessage(),
                     "Erro", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private JPanel criarPainelSLRCompleto(JScrollPane scSLR) {
+        JPanel p = new JPanel(new BorderLayout(0, 5));
+        p.setBackground(BG_SURFACE);
+        p.setBorder(new EmptyBorder(6, 6, 6, 6));
+
+        // Barra superior da aba SLR
+        JPanel topo = new JPanel(new BorderLayout(8, 0));
+        topo.setOpaque(false);
+        lblResumoSLR.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblResumoSLR.setForeground(TEXT_MUTED);
+
+        JButton btnVerTabelas = criarBotaoElegante("Ver FIRST / FOLLOW / Tabela SLR", false);
+        btnVerTabelas.addActionListener(e -> abrirDialogoTabelasSLR());
+
+        topo.add(lblResumoSLR, BorderLayout.WEST);
+        topo.add(btnVerTabelas, BorderLayout.EAST);
+
+        // Rodapé de detalhe do passo selecionado (pilhas completas sem corte)
+        areaDetalheSLR.setEditable(false);
+        areaDetalheSLR.setLineWrap(true);
+        areaDetalheSLR.setWrapStyleWord(true);
+        areaDetalheSLR.setFont(new Font("Consolas", Font.PLAIN, 11));
+        areaDetalheSLR.setBackground(BG_DARK);
+        areaDetalheSLR.setForeground(TEXT_PRIMARY);
+        areaDetalheSLR.setBorder(new EmptyBorder(6, 8, 6, 8));
+        areaDetalheSLR.setText("Clique em qualquer passo da tabela acima para ver as pilhas completas sem corte.");
+
+        JScrollPane scDetalhe = new JScrollPane(areaDetalheSLR);
+        scDetalhe.setPreferredSize(new Dimension(100, 74));
+        scDetalhe.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1));
+
+        p.add(topo, BorderLayout.NORTH);
+        p.add(scSLR, BorderLayout.CENTER);
+        p.add(scDetalhe, BorderLayout.SOUTH);
+        return p;
+    }
+
+    private void atualizarDetalhePassoSLR() {
+        int row = tabelaSLR.getSelectedRow();
+        if (row < 0) return;
+        Object passo = modeloSLR.getValueAt(row, 0);
+        Object estados = modeloSLR.getValueAt(row, 1);
+        Object simbolos = modeloSLR.getValueAt(row, 2);
+        Object token = modeloSLR.getValueAt(row, 3);
+        Object acao = modeloSLR.getValueAt(row, 4);
+        areaDetalheSLR.setText(String.format(
+                "Passo #%s   |   Token: %s   |   Ação: %s\nEstados  (base->topo): %s\nSímbolos (base->topo): %s",
+                passo, token, acao, estados, simbolos));
+        areaDetalheSLR.setCaretPosition(0);
+    }
+
+    private void abrirDialogoTabelasSLR() {
+        if (ultimoResultado == null || ultimoResultado.sintatico == null || ultimoResultado.sintatico.getTabela() == null) {
+            analisar();
+        }
+        if (ultimoResultado != null && ultimoResultado.sintatico != null && ultimoResultado.sintatico.getTabela() != null) {
+            new DialogoTabelasSLR(this, ultimoResultado.sintatico.getTabela()).setVisible(true);
+        }
+    }
+
+    /** Renderizador colorido para as ações SLR(1) (Shift, Reduce, Accept, Erro). */
+    private static class SlrCellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (!isSelected) {
+                c.setBackground(row % 2 == 0 ? BG_SURFACE : BG_PANEL);
+                if (column == 4 && value != null) {
+                    String s = value.toString();
+                    if (s.startsWith("s")) c.setForeground(ACCENT_PURPLE);
+                    else if (s.startsWith("r")) c.setForeground(ACCENT_CYAN);
+                    else if (s.startsWith("acc")) c.setForeground(ACCENT_GREEN);
+                    else c.setForeground(ACCENT_RED);
+                } else if (column == 3) {
+                    c.setForeground(ACCENT_ORANGE);
+                } else {
+                    c.setForeground(TEXT_PRIMARY);
+                }
+            }
+            return c;
         }
     }
 

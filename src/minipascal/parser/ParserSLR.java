@@ -125,8 +125,15 @@ public class ParserSLR {
             String terminal = mapearTokenParaTerminal(tokenAtual);
             AcaoSLR acao = tabela.obterAcao(estadoAtual, terminal);
 
-            // Monta representação visual da pilha para log
-            String strEstados = pilhaEstados.toString();
+            // Monta representação visual das pilhas (ambas da base -> topo)
+            StringBuilder sbEstados = new StringBuilder("[");
+            Iterator<Integer> itEstados = pilhaEstados.descendingIterator();
+            while (itEstados.hasNext()) {
+                sbEstados.append(itEstados.next());
+                if (itEstados.hasNext()) sbEstados.append(", ");
+            }
+            sbEstados.append("]");
+
             StringBuilder sbSimbolos = new StringBuilder("[");
             Iterator<NoSintatico> itSimbolos = pilhaSimbolos.descendingIterator();
             while (itSimbolos.hasNext()) {
@@ -135,8 +142,17 @@ public class ParserSLR {
             }
             sbSimbolos.append("]");
 
-            passos.add(new PassoExecucaoSLR(numPasso++, strEstados, sbSimbolos.toString(),
-                    tokenAtual.getLexema() + " (" + terminal + ")", acao.toString()));
+            String descAcao;
+            if (acao.ehReduce() && acao.getProducao() != null) {
+                descAcao = acao.toString() + ": " + acao.getProducao().toString();
+            } else if (acao.ehAccept()) {
+                descAcao = "acc (ACEITO)";
+            } else {
+                descAcao = acao.toString();
+            }
+
+            passos.add(new PassoExecucaoSLR(numPasso++, sbEstados.toString(), sbSimbolos.toString(),
+                    tokenAtual.getLexema() + " (" + terminal + ")", descAcao));
 
             if (acao.ehShift()) {
                 int proximoEstado = acao.getValor();

@@ -2,8 +2,10 @@ package minipascal;
 
 import java.awt.*;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.CubicCurve2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.QuadCurve2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.*;
 import java.util.List;
@@ -64,14 +66,19 @@ public class PainelGrafoAFD extends JPanel {
         final double x;
         final double y;
         final boolean isFinal;
+        final String loopLabel;
+        final boolean loopBelow;
 
-        NodeDef(String id, String label, String sub, double x, double y, boolean isFinal) {
+        NodeDef(String id, String label, String sub, double x, double y, boolean isFinal,
+                String loopLabel, boolean loopBelow) {
             this.id = id;
             this.label = label;
             this.sub = sub;
             this.x = x;
             this.y = y;
             this.isFinal = isFinal;
+            this.loopLabel = loopLabel;
+            this.loopBelow = loopBelow;
         }
     }
 
@@ -79,11 +86,17 @@ public class PainelGrafoAFD extends JPanel {
         final String from;
         final String to;
         final String label;
+        final double curveOffsetY;
 
         EdgeDef(String from, String to, String label) {
+            this(from, to, label, 0.0);
+        }
+
+        EdgeDef(String from, String to, String label, double curveOffsetY) {
             this.from = from;
             this.to = to;
             this.label = label;
+            this.curveOffsetY = curveOffsetY;
         }
     }
 
@@ -101,7 +114,7 @@ public class PainelGrafoAFD extends JPanel {
     private final javax.swing.Timer timer;
 
     // Componentes da barra de controles e banners
-    private final JButton btnPlayPause = criarBotaoControle("▶ Animar AFD", true);
+    private final JButton btnPlayPause = criarBotaoControle("Animar AFD", true);
     private final JButton btnPasso = criarBotaoControle("Passo (+1)", false);
     private final JButton btnReset = criarBotaoControle("Reiniciar", false);
     private final JComboBox<String> cmbVelocidade = new JComboBox<>(
@@ -114,36 +127,36 @@ public class PainelGrafoAFD extends JPanel {
     private final GrafoCanvas canvas = new GrafoCanvas();
 
     public PainelGrafoAFD() {
-        setLayout(new BorderLayout(0, 8));
+        setLayout(new BorderLayout(0, 5));
         setBackground(BG_SURFACE);
-        setBorder(new EmptyBorder(10, 10, 10, 10));
+        setBorder(new EmptyBorder(6, 6, 6, 6));
 
         inicializarGrafo();
 
         // Timer da animação
         timer = new javax.swing.Timer(speedMs, e -> avancarPassoTimer());
 
-        // 1. Topo: Controles + Banner
-        JPanel painelTopo = new JPanel(new BorderLayout(0, 8));
+        // 1. Topo compacto: Controles + Banner
+        JPanel painelTopo = new JPanel(new BorderLayout(0, 5));
         painelTopo.setBackground(BG_SURFACE);
         painelTopo.add(criarBarraControles(), BorderLayout.NORTH);
         painelTopo.add(criarBannerStatus(), BorderLayout.CENTER);
 
         add(painelTopo, BorderLayout.NORTH);
 
-        // 2. Centro: Canvas do Grafo
+        // 2. Centro: Canvas do Grafo (ocupa praticamente toda a aba)
         JPanel canvasWrapper = new JPanel(new BorderLayout());
         canvasWrapper.setBackground(BG_DARK);
         canvasWrapper.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1));
         canvasWrapper.add(canvas, BorderLayout.CENTER);
         add(canvasWrapper, BorderLayout.CENTER);
 
-        // 3. Rodapé
+        // 3. Rodapé fino
         JPanel rodape = new JPanel(new BorderLayout());
         rodape.setBackground(BG_PANEL);
         rodape.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_COLOR, 1),
-                new EmptyBorder(6, 10, 6, 10)));
+                new EmptyBorder(4, 8, 4, 8)));
         lblRodape.setFont(new Font("Consolas", Font.PLAIN, 11));
         lblRodape.setForeground(TEXT_MUTED);
         rodape.add(lblRodape, BorderLayout.WEST);
@@ -153,50 +166,58 @@ public class PainelGrafoAFD extends JPanel {
     }
 
     private void inicializarGrafo() {
-        addNode("Q0", "Q0", "Estado Inicial", 75, 240, false);
+        addNode("Q0", "Q0", "Estado Inicial", 65, 328, false, null, false);
 
         // Ramo 1: Identificador / Reservadas
-        addNode("ID", "ID", "Identificador / Reservada", 315, 45, true);
+        addNode("ID", "ID", "Identificador / Reservada", 285, 65, true, "[a-zA-Z0-9_]", false);
 
-        // Ramo 2: Comentários
-        addNode("COMENT_FIM", "COM", "Comentário (/* */ ou { })", 315, 110, true);
+        // Ramo 2: Comentários (apenas /* ... */ conforme especificação)
+        addNode("COMENT_FIM", "COM", "Comentário (/* ... */)", 285, 132, true, null, false);
 
-        // Ramo 3: Inteiros, Reais e Exponenciais
-        addNode("INT", "INT", "Número Inteiro", 315, 175, true);
-        addNode("REAL_PONTO", "REAL.", "Ponto Flutuante", 505, 175, false);
-        addNode("REAL_FRAC", "REAL", "Número Real", 695, 175, true);
-        addNode("EXP_DIG", "EXP", "Exponencial (e+/-d)", 875, 175, true);
+        // Ramo 3: Inteiros, Reais e Exponenciais (notação científica)
+        addNode("INT", "INT", "Número Inteiro", 285, 232, true, "[0-9]", false);
+        addNode("REAL_PONTO", "REAL.", "Ponto Flutuante", 465, 232, false, null, false);
+        addNode("REAL_FRAC", "REAL", "Número Real", 645, 232, true, "[0-9]", false);
+        addNode("EXP_DIG", "EXP", "Exponencial (e+/-d)", 825, 232, true, "[0-9]", false);
 
-        // Ramo 4: Operadores
-        addNode("OPERADOR", "OP", "Aritmético / Relacional", 315, 240, true);
+        // Ramo 4: Operadores simples (+ - * / =)
+        addNode("OPERADOR", "OP", "Aritmético / Igual", 285, 328, true, null, false);
 
-        // Ramo 5: Dois Pontos e Atribuição
-        addNode("DOIS_PONTOS", ":", "Dois Pontos", 315, 305, true);
-        addNode("ATRIB", ":=", "Atribuição", 505, 305, true);
+        // Ramo 5: Operadores Relacionais (< > e compostos <= >= <>)
+        addNode("REL", "< >", "Relacional (< | >)", 285, 392, true, null, false);
+        addNode("REL2", "<=", "Composto (<= | >= | <>)", 465, 392, true, null, false);
 
-        // Ramo 6: Símbolos Especiais
-        addNode("SIMBOLO", "SIMB", "Símbolo (; , . ( ) [ ])", 315, 370, true);
+        // Ramo 6: Dois Pontos e Atribuição
+        addNode("DOIS_PONTOS", ":", "Dois Pontos", 285, 456, true, null, false);
+        addNode("ATRIB", ":=", "Atribuição", 465, 456, true, null, false);
 
-        // Ramo 7: Constantes String / Char
-        addNode("STR_CORPO", "STR\"", "Corpo da String/Char", 315, 435, false);
-        addNode("STR_FIM", "STR", "Constante String/Char", 505, 435, true);
+        // Ramo 7: Símbolos Especiais e Fim
+        addNode("SIMBOLO", "SIMB", "Símbolo / Fim", 285, 518, true, null, false);
+
+        // Ramo 8: Constantes String / Char
+        addNode("STR_CORPO", "STR\"", "Corpo String | Char", 285, 580, false, "[^\"\\n]", true);
+        addNode("STR_FIM", "STR", "Constante String | Char", 465, 580, true, null, false);
 
         edges.add(new EdgeDef("Q0", "ID", "[a-zA-Z_]"));
-        edges.add(new EdgeDef("Q0", "COMENT_FIM", "/* */ | { }"));
+        edges.add(new EdgeDef("Q0", "COMENT_FIM", "/* ... */"));
         edges.add(new EdgeDef("Q0", "INT", "[0-9]"));
-        edges.add(new EdgeDef("INT", "REAL_PONTO", "'.'"));
+        edges.add(new EdgeDef("INT", "REAL_PONTO", "."));
         edges.add(new EdgeDef("REAL_PONTO", "REAL_FRAC", "[0-9]"));
-        edges.add(new EdgeDef("REAL_FRAC", "EXP_DIG", "'e' | 'E'"));
-        edges.add(new EdgeDef("Q0", "OPERADOR", "+ - * / < > ="));
-        edges.add(new EdgeDef("Q0", "DOIS_PONTOS", "':'"));
-        edges.add(new EdgeDef("DOIS_PONTOS", "ATRIB", "'='"));
-        edges.add(new EdgeDef("Q0", "SIMBOLO", "; , . ( ) [ ]"));
-        edges.add(new EdgeDef("Q0", "STR_CORPO", "\" ou '"));
-        edges.add(new EdgeDef("STR_CORPO", "STR_FIM", "\" ou '"));
+        edges.add(new EdgeDef("REAL_FRAC", "EXP_DIG", "e | E"));
+        edges.add(new EdgeDef("INT", "EXP_DIG", "e | E", 56.0));
+        edges.add(new EdgeDef("Q0", "OPERADOR", "+ | - | * | / | ="));
+        edges.add(new EdgeDef("Q0", "REL", "< | >"));
+        edges.add(new EdgeDef("REL", "REL2", "= | >"));
+        edges.add(new EdgeDef("Q0", "DOIS_PONTOS", ":"));
+        edges.add(new EdgeDef("DOIS_PONTOS", "ATRIB", "="));
+        edges.add(new EdgeDef("Q0", "SIMBOLO", "; | , | . | ( | )"));
+        edges.add(new EdgeDef("Q0", "STR_CORPO", "\" | '"));
+        edges.add(new EdgeDef("STR_CORPO", "STR_FIM", "\" | '"));
     }
 
-    private void addNode(String id, String label, String sub, double x, double y, boolean isFinal) {
-        NodeDef n = new NodeDef(id, label, sub, x, y, isFinal);
+    private void addNode(String id, String label, String sub, double x, double y,
+                         boolean isFinal, String loopLabel, boolean loopBelow) {
+        NodeDef n = new NodeDef(id, label, sub, x, y, isFinal, loopLabel, loopBelow);
         nodes.add(n);
         nodeMap.put(id, n);
     }
@@ -379,7 +400,7 @@ public class PainelGrafoAFD extends JPanel {
     }
 
     private void atualizarUI() {
-        btnPlayPause.setText(isPlaying ? "❚❚ Pausar" : (isCompleted || hasError ? "▶ Repetir" : "▶ Animar AFD"));
+        btnPlayPause.setText(isPlaying ? "Pausar" : (isCompleted || hasError ? "Repetir" : "Animar AFD"));
         btnPlayPause.setBackground(isPlaying ? new Color(180, 83, 9) : COLOR_ACTIVE_FILL);
         btnPasso.setEnabled(!isPlaying && !passos.isEmpty() && !hasError);
         btnReset.setEnabled(!passos.isEmpty());
@@ -389,7 +410,7 @@ public class PainelGrafoAFD extends JPanel {
         if (passos.isEmpty()) {
             bannerPanel.setBackground(BG_PANEL);
             bannerPanel.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(BORDER_COLOR, 1), new EmptyBorder(7, 10, 7, 10)));
+                    BorderFactory.createLineBorder(BORDER_COLOR, 1), new EmptyBorder(5, 8, 5, 8)));
             lblBanner.setForeground(TEXT_MUTED);
             lblBanner.setText("Nenhum token carregado. Clique em 'Compilar Tudo (F5)'.");
             lblBannerRight.setText("");
@@ -397,26 +418,26 @@ public class PainelGrafoAFD extends JPanel {
         } else if (isCompleted) {
             bannerPanel.setBackground(new Color(14, 52, 36));
             bannerPanel.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(COLOR_FINAL_STROKE, 1), new EmptyBorder(7, 10, 7, 10)));
+                    BorderFactory.createLineBorder(COLOR_FINAL_STROKE, 1), new EmptyBorder(5, 8, 5, 8)));
             lblBanner.setForeground(COLOR_FINAL_STROKE);
-            lblBanner.setText("✓ Análise Concluída com Sucesso! Todos os " + passos.size() + " passos aceitos pelo AFD.");
+            lblBanner.setText("[OK] Análise Concluída com Sucesso! Todos os " + passos.size() + " passos aceitos pelo AFD.");
             lblBannerRight.setForeground(new Color(167, 243, 208));
             lblBannerRight.setText("Passo " + (stepIndex + 1) + "/" + passos.size());
         } else if (hasError && atual != null) {
             bannerPanel.setBackground(new Color(69, 20, 26));
             bannerPanel.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(COLOR_ERROR_STROKE, 1), new EmptyBorder(7, 10, 7, 10)));
+                    BorderFactory.createLineBorder(COLOR_ERROR_STROKE, 1), new EmptyBorder(5, 8, 5, 8)));
             lblBanner.setForeground(COLOR_ERROR_STROKE);
             String msg = (atual.mensagemErro != null && !atual.mensagemErro.isEmpty())
                     ? atual.mensagemErro : "símbolo inválido";
-            lblBanner.setText("✕ Análise Interrompida! Erro léxico em \"" + atual.lexema + "\" (" + msg + ")");
+            lblBanner.setText("[ERRO] Análise Interrompida em \"" + atual.lexema + "\" (" + msg + ")");
             lblBannerRight.setForeground(new Color(254, 202, 202));
             lblBannerRight.setText("Linha " + atual.linha + ", Col " + atual.coluna);
         } else if (atual != null) {
             bannerPanel.setBackground(BG_PANEL);
             bannerPanel.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(atual.ehErro ? COLOR_ERROR_STROKE : BORDER_COLOR, 1),
-                    new EmptyBorder(7, 10, 7, 10)));
+                    new EmptyBorder(5, 8, 5, 8)));
             lblBanner.setForeground(atual.ehErro ? COLOR_ERROR_STROKE : TEXT_PRIMARY);
             lblBanner.setText(String.format("Passo %d de %d:  \"%s\"   [%s]",
                     stepIndex + 1, passos.size(), truncar(atual.lexema, 28), atual.tipo));
@@ -500,26 +521,6 @@ public class PainelGrafoAFD extends JPanel {
                 }
                 continue;
             }
-            if (c == '{') {
-                int lIni = linha, cIni = col;
-                int start = i;
-                i++; col++;
-                boolean fechou = false;
-                while (i < n) {
-                    if (fonte.charAt(i) == '}') {
-                        i++; col++;
-                        fechou = true;
-                        break;
-                    }
-                    if (fonte.charAt(i) == '\n') { linha++; col = 1; } else { col++; }
-                    i++;
-                }
-                if (fechou) {
-                    destino.add(new PassoAFD(fonte.substring(start, i), "COMENTARIO", lIni, cIni,
-                            false, null, Arrays.asList("Q0", "COMENT_FIM")));
-                }
-                continue;
-            }
             if (c == '\n') { linha++; col = 1; } else { col++; }
             i++;
         }
@@ -541,10 +542,19 @@ public class PainelGrafoAFD extends JPanel {
                     return Arrays.asList("Q0", "INT", "EXP_DIG");
                 }
                 return Arrays.asList("Q0", "INT", "REAL_PONTO", "REAL_FRAC");
-            case OPERADOR_ARITMETICO:
             case OPERADOR_RELACIONAL:
-            case OPERADOR_LOGICO:
+                if ("<=".equals(lex) || ">=".equals(lex) || "<>".equals(lex)) {
+                    return Arrays.asList("Q0", "REL", "REL2");
+                }
+                if ("<".equals(lex) || ">".equals(lex)) {
+                    return Arrays.asList("Q0", "REL");
+                }
                 return Arrays.asList("Q0", "OPERADOR");
+            case OPERADOR_ARITMETICO:
+                if ("mod".equalsIgnoreCase(lex)) return Arrays.asList("Q0", "ID");
+                return Arrays.asList("Q0", "OPERADOR");
+            case OPERADOR_LOGICO:
+                return Arrays.asList("Q0", "ID");
             case ATRIBUICAO:
                 return Arrays.asList("Q0", "DOIS_PONTOS", "ATRIB");
             case CONSTANTE_STRING:
@@ -554,11 +564,14 @@ public class PainelGrafoAFD extends JPanel {
                 if (lex.startsWith("\"") || lex.startsWith("'")) {
                     return Arrays.asList("Q0", "STR_CORPO");
                 }
-                if (lex.startsWith("/*") || lex.startsWith("{") || lex.startsWith("(*")) {
+                if (lex.startsWith("/*")) {
                     return Arrays.asList("Q0", "COMENT_FIM");
                 }
                 if (lex.matches("[0-9]+\\..*[eE].*")) {
                     return Arrays.asList("Q0", "INT", "REAL_PONTO", "REAL_FRAC", "EXP_DIG");
+                }
+                if (lex.matches("[0-9]+[eE].*")) {
+                    return Arrays.asList("Q0", "INT", "EXP_DIG");
                 }
                 if (lex.matches("[0-9]+\\.")) {
                     return Arrays.asList("Q0", "INT", "REAL_PONTO");
@@ -571,10 +584,10 @@ public class PainelGrafoAFD extends JPanel {
         }
     }
 
-    /** Canvas Java2D que desenha nós, arestas, setas e rótulos com escala responsiva. */
+    /** Canvas Java2D que desenha nós, arestas, auto-laços, setas e rótulos com escala responsiva. */
     private class GrafoCanvas extends JPanel {
-        private static final double VIEW_W = 960.0;
-        private static final double VIEW_H = 480.0;
+        private static final double VIEW_W = 895.0;
+        private static final double VIEW_H = 658.0;
 
         GrafoCanvas() {
             setBackground(BG_DARK);
@@ -587,8 +600,8 @@ public class PainelGrafoAFD extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-            // Escala proporcional mantendo centralizado
-            double pad = 12.0;
+            // Escala proporcional aproveitando ao máximo o espaço do canvas
+            double pad = 4.0;
             double availW = Math.max(100, getWidth() - 2 * pad);
             double availH = Math.max(100, getHeight() - 2 * pad);
             double scale = Math.min(availW / VIEW_W, availH / VIEW_H);
@@ -610,16 +623,17 @@ public class PainelGrafoAFD extends JPanel {
             }
 
             // 1. Seta inicial -> Q0
+            NodeDef q0 = nodeMap.get("Q0");
             boolean erroEmQ0 = ehErro && "Q0".equals(activeNodeId);
             Color corInicio = erroEmQ0 ? COLOR_ERROR_STROKE : COLOR_ACTIVE_EDGE;
             g2.setColor(corInicio);
             g2.setStroke(new BasicStroke(2.2f));
-            g2.draw(new Line2D.Double(14, 240, 56, 240));
-            desenharSeta(g2, 14, 240, 56, 240, corInicio);
+            g2.draw(new Line2D.Double(14, q0.y, q0.x - 19, q0.y));
+            desenharSeta(g2, 14, q0.y, q0.x - 19, q0.y, corInicio);
             g2.setFont(new Font("Consolas", Font.BOLD, 10));
-            g2.drawString("início", 14, 231);
+            g2.drawString("início", 14, (float) (q0.y - 9));
 
-            // 2. Arestas
+            // 2. Arestas (retas e curvas)
             for (EdgeDef e : edges) {
                 NodeDef from = nodeMap.get(e.from);
                 NodeDef to = nodeMap.get(e.to);
@@ -631,38 +645,99 @@ public class PainelGrafoAFD extends JPanel {
                 Color corLinha = isErrorEdge ? COLOR_ERROR_STROKE
                         : (isActiveEdge ? COLOR_ACTIVE_EDGE : COLOR_EDGE_NORMAL);
 
-                // Calcula ponto de parada na borda do círculo de destino
-                double dx = to.x - from.x;
-                double dy = to.y - from.y;
-                double dist = Math.hypot(dx, dy);
-                double raioDest = to.isFinal ? 25.0 : 19.0;
-                double endX = to.x - (dx / dist) * raioDest;
-                double endY = to.y - (dy / dist) * raioDest;
+                double labelX, labelY;
 
-                g2.setColor(corLinha);
-                g2.setStroke(new BasicStroke(isActiveEdge ? 3.0f : 1.5f));
-                g2.draw(new Line2D.Double(from.x, from.y, endX, endY));
-                desenharSeta(g2, from.x, from.y, endX, endY, corLinha);
+                if (Math.abs(e.curveOffsetY) > 0.1) {
+                    // Aresta curva (ex.: INT -> EXP_DIG passando por baixo)
+                    double ctrlX = (from.x + to.x) / 2.0;
+                    double ctrlY = (from.y + to.y) / 2.0 + e.curveOffsetY * 2.0;
 
-                // Caixa de rótulo no ponto médio
-                double midX = (from.x + to.x) / 2.0;
-                double midY = (from.y + to.y) / 2.0;
-                double boxW = 92;
-                double boxH = 17;
+                    double rFrom = from.isFinal ? 22.0 : 17.0;
+                    double rTo = to.isFinal ? 25.0 : 19.0;
+                    double angStart = Math.atan2(ctrlY - from.y, ctrlX - from.x);
+                    double angEnd = Math.atan2(ctrlY - to.y, ctrlX - to.x);
+                    double sx = from.x + Math.cos(angStart) * rFrom;
+                    double sy = from.y + Math.sin(angStart) * rFrom;
+                    double ex = to.x + Math.cos(angEnd) * rTo;
+                    double ey = to.y + Math.sin(angEnd) * rTo;
+
+                    g2.setColor(corLinha);
+                    g2.setStroke(new BasicStroke(isActiveEdge ? 3.0f : 1.5f));
+                    g2.draw(new QuadCurve2D.Double(sx, sy, ctrlX, ctrlY, ex, ey));
+                    desenharSeta(g2, ctrlX, ctrlY, ex, ey, corLinha);
+
+                    // Ponto médio da curva quadrática em t = 0.5
+                    labelX = 0.25 * sx + 0.5 * ctrlX + 0.25 * ex;
+                    labelY = 0.25 * sy + 0.5 * ctrlY + 0.25 * ey;
+                } else {
+                    // Aresta reta
+                    double dx = to.x - from.x;
+                    double dy = to.y - from.y;
+                    double dist = Math.hypot(dx, dy);
+                    double raioDest = to.isFinal ? 25.0 : 19.0;
+                    double endX = to.x - (dx / dist) * raioDest;
+                    double endY = to.y - (dy / dist) * raioDest;
+
+                    g2.setColor(corLinha);
+                    g2.setStroke(new BasicStroke(isActiveEdge ? 3.0f : 1.5f));
+                    g2.draw(new Line2D.Double(from.x, from.y, endX, endY));
+                    desenharSeta(g2, from.x, from.y, endX, endY, corLinha);
+
+                    labelX = (from.x + to.x) / 2.0;
+                    labelY = (from.y + to.y) / 2.0;
+                }
+
+                // Caixa de rótulo
+                g2.setFont(new Font("Consolas", isActiveEdge ? Font.BOLD : Font.PLAIN, 9));
+                int textW = g2.getFontMetrics().stringWidth(e.label);
+                double boxW = Math.max(66, textW + 14);
+                double boxH = 16;
 
                 g2.setColor(BG_DARK);
-                g2.fill(new RoundRectangle2D.Double(midX - boxW / 2, midY - boxH / 2, boxW, boxH, 4, 4));
+                g2.fill(new RoundRectangle2D.Double(labelX - boxW / 2, labelY - boxH / 2, boxW, boxH, 4, 4));
                 g2.setColor(isErrorEdge ? COLOR_ERROR_STROKE : (isActiveEdge ? COLOR_ACTIVE_EDGE : BORDER_COLOR));
                 g2.setStroke(new BasicStroke(1.0f));
-                g2.draw(new RoundRectangle2D.Double(midX - boxW / 2, midY - boxH / 2, boxW, boxH, 4, 4));
+                g2.draw(new RoundRectangle2D.Double(labelX - boxW / 2, labelY - boxH / 2, boxW, boxH, 4, 4));
 
-                g2.setFont(new Font("Consolas", isActiveEdge ? Font.BOLD : Font.PLAIN, 9));
                 g2.setColor(isErrorEdge ? COLOR_ERROR_STROKE
                         : (isActiveEdge ? new Color(199, 210, 254) : TEXT_MUTED));
-                desenharTextoCentralizado(g2, e.label, midX, midY + 3);
+                desenharTextoCentralizado(g2, e.label, labelX, labelY + 3);
             }
 
-            // 3. Nós
+            // 3. Auto-laços (self-loops)
+            for (NodeDef n : nodes) {
+                if (n.loopLabel == null) continue;
+                boolean isActive = activeNodeId.equals(n.id);
+                boolean isVisited = visitedNodes.contains(n.id);
+                boolean isErr = isActive && ehErro;
+
+                Color corLoop = isErr ? COLOR_ERROR_STROKE
+                        : (isActive ? COLOR_FINAL_STROKE : (isVisited ? COLOR_ACTIVE_EDGE : COLOR_EDGE_NORMAL));
+
+                double rOuter = n.isFinal ? 22.0 : 17.0;
+                double dir = n.loopBelow ? 1.0 : -1.0;
+
+                double sx = n.x - 10.0;
+                double sy = n.y + dir * (rOuter - 2.0);
+                double ex = n.x + 10.0;
+                double ey = n.y + dir * (rOuter - 2.0);
+                double c1x = n.x - 24.0;
+                double c1y = n.y + dir * (rOuter + 28.0);
+                double c2x = n.x + 24.0;
+                double c2y = n.y + dir * (rOuter + 28.0);
+
+                g2.setColor(corLoop);
+                g2.setStroke(new BasicStroke(isActive ? 2.2f : 1.3f));
+                g2.draw(new CubicCurve2D.Double(sx, sy, c1x, c1y, c2x, c2y, ex, ey));
+                desenharSeta(g2, c2x, c2y, ex, ey, corLoop);
+
+                g2.setFont(new Font("Consolas", isActive ? Font.BOLD : Font.PLAIN, 9));
+                g2.setColor(isErr ? COLOR_ERROR_STROKE : (isActive ? COLOR_FINAL_STROKE : TEXT_MUTED));
+                double lblY = n.loopBelow ? (n.y + rOuter + 33.0) : (n.y - rOuter - 24.0);
+                desenharTextoCentralizado(g2, n.loopLabel, n.x, lblY);
+            }
+
+            // 4. Nós
             for (NodeDef n : nodes) {
                 boolean isVisited = visitedNodes.contains(n.id);
                 boolean isActive = activeNodeId.equals(n.id);
@@ -670,7 +745,7 @@ public class PainelGrafoAFD extends JPanel {
 
                 // Círculo duplo para estados finais
                 if (n.isFinal) {
-                    double rOut = isActive ? 24.0 : (isVisited ? 22.0 : 21.0);
+                    double rOut = isActive ? 23.0 : (isVisited ? 21.5 : 20.5);
                     Color strokeOut = isStalledError ? COLOR_ERROR_STROKE
                             : (isActive ? COLOR_FINAL_STROKE : (isVisited ? COLOR_ACTIVE_EDGE : COLOR_EDGE_NORMAL));
                     g2.setColor(strokeOut);
@@ -679,7 +754,7 @@ public class PainelGrafoAFD extends JPanel {
                 }
 
                 // Círculo principal
-                double r = isActive ? 18.0 : 15.5;
+                double r = isActive ? 17.5 : 15.0;
                 Color fill = isStalledError ? COLOR_ERROR_FILL
                         : (isActive ? (n.isFinal ? COLOR_FINAL_FILL : COLOR_ACTIVE_FILL)
                         : (isVisited ? COLOR_VISITED_FILL : COLOR_NODE_NORMAL));
@@ -698,12 +773,13 @@ public class PainelGrafoAFD extends JPanel {
                 g2.setColor(Color.WHITE);
                 desenharTextoCentralizado(g2, n.label, n.x, n.y + 4);
 
-                // Legenda abaixo do nó
+                // Legenda abaixo do nó (se o loop for embaixo, empurra um pouco pra baixo)
                 g2.setFont(new Font("Segoe UI", isActive ? Font.BOLD : Font.PLAIN, 9));
                 g2.setColor(isStalledError ? COLOR_ERROR_STROKE
                         : (isActive ? COLOR_FINAL_STROKE : (isVisited ? new Color(165, 180, 252) : TEXT_MUTED)));
-                String legenda = isStalledError ? "✕ Travou (Falha)" : n.sub;
-                desenharTextoCentralizado(g2, legenda, n.x, n.y + 35);
+                String legenda = isStalledError ? "[ERRO] Travou" : n.sub;
+                double subOffset = (n.loopLabel != null && n.loopBelow) ? 62.0 : 34.0;
+                desenharTextoCentralizado(g2, legenda, n.x, n.y + subOffset);
             }
 
             g2.dispose();
